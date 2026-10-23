@@ -1552,6 +1552,33 @@ bool OverlayDrawer::_DrawToolbar(uint32_t fps, int& itemId) noexcept {
 			return FormatToolbarTooltip(_GetResourceString(name), shortcut);
 		};
 		const std::string pinStr = tooltip(L"Overlay_Toolbar_Pin", shortcuts.pin);
+		if (windowed) {
+			// Pressing the handle starts a native window move.
+			ImGui::SetCursorPosY(btnTopY);
+			const std::string moveId = fmt::format("##tbMove_{}", itemId++);
+			ImGui::Button(moveId.c_str(), { btnSize, btnSize });
+			recordButton();
+			const bool moveHovered = ImGui::IsItemHovered();
+			const bool moveActive = ImGui::IsItemActive();
+			drawCenteredIcon(OverlayHelper::SegoeIcons::Move, moveHovered || moveActive);
+			if (moveHovered || moveActive) {
+				_isCursorOnCaptionArea = false;
+				_isToolbarItemActive = true;
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+			}
+			if (ImGui::IsItemActivated() && !_imguiImpl.FrameInputCanceled()) {
+				POINT cursorPos;
+				if (GetCursorPos(&cursorPos)) {
+					ReleaseCapture();
+					PostMessage(ScalingWindow::Get().Handle(), WM_NCLBUTTONDOWN, HTCAPTION,
+						MAKELPARAM(cursorPos.x, cursorPos.y));
+				}
+			}
+			if (moveHovered) {
+				_imguiImpl.Tooltip(_GetResourceString(L"Overlay_Toolbar_MoveWindow").c_str(), toolbarScale, nullptr);
+			}
+			drawGroupDivider();
+		}
 		const std::string pinDesc = _GetResourceString(L"Overlay_Toolbar_Pin_Desc");
 		drawToggleButton(_isToolbarPinned, OverlayHelper::SegoeIcons::Pinned, pinStr.c_str(), pinDesc.empty() ? nullptr : pinDesc.c_str());
 		drawGroupDivider();
